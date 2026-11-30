@@ -12,8 +12,26 @@ import (
 
 type mysqlPreservingDialector struct{ *mysql.Dialector }
 
-func newMySQLDialector(config mysql.Config) gorm.Dialector {
-	return mysqlPreservingDialector{mysql.New(config).(*mysql.Dialector)}
+// SchemaMigrationDB 为框架迁移创建隔离会话；普通业务 DB 保留原生 MySQL 方言。
+// MySQL 直接调用原生 DB.AutoMigrate 不具备 preserveExistingNotNull 保护；
+// 外部调用方需在执行迁移时显式使用此会话。PostgreSQL 保持原有迁移器。
+func SchemaMigrationDB(db *gorm.DB) (*gorm.DB, error) {
+	if db == nil {
+		return nil, fmt.Errorf("migration database is nil")
+	}
+	if db.Dialector == nil {
+		return nil, fmt.Errorf("migration dialector is nil")
+	}
+	native, ok := db.Dialector.(*mysql.Dialector)
+	if !ok {
+		if db.Dialector.Name() == "mysql" {
+			return nil, fmt.Errorf("cannot preserve existing constraints with an unknown MySQL dialector")
+		}
+		return db, nil
+	}
+	scoped := db.Session(&gorm.Session{})
+	scoped.Config.Dialector = mysqlPreservingDialector{native}
+	return scoped, nil
 }
 func (d mysqlPreservingDialector) Migrator(db *gorm.DB) gorm.Migrator {
 	upstream := d.Dialector.Migrator(db).(mysql.Migrator)

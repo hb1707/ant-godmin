@@ -102,7 +102,7 @@ func OpenDB() {
 			confDB.HOST,
 			confDB.PORT,
 			confDB.DATABASE)
-		DB, err = gorm.Open(newMySQLDialector(mysql.Config{
+		DB, err = gorm.Open(mysql.New(mysql.Config{
 			DSN:                       dsn,   // DSN data source name
 			DefaultStringSize:         256,   // string 类型字段的默认长度
 			DisableDatetimePrecision:  true,  // 禁用 datetime 精度，MySQL 5.6 之前的数据库不支持
@@ -159,7 +159,11 @@ func CreateTable(dst ...interface{}) {
 		if err := alignPostgresExistingColumns(dst...); err != nil {
 			log.Fatal(err)
 		}
-		err := DB.AutoMigrate(dst...)
+		migrationDB, err := SchemaMigrationDB(DB)
+		if err != nil {
+			log.Fatal(err)
+		}
+		err = migrationDB.AutoMigrate(dst...)
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -176,7 +180,11 @@ func createTable() {
 		if err := alignPostgresExistingColumns(models...); err != nil {
 			log.Fatal(err)
 		}
-		err := DB.AutoMigrate(models...)
+		migrationDB, err := SchemaMigrationDB(DB)
+		if err != nil {
+			log.Fatal(err)
+		}
+		err = migrationDB.AutoMigrate(models...)
 		if err != nil {
 			log.Fatal(err)
 		}

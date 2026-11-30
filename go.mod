@@ -116,3 +116,6 @@ replace (
 
 // 测试未限制本机专用库，改用 v0.11.2。
 retract v0.11.1
+
+// 全局 MySQL 方言包装影响 MariaDB JSON，改用 v0.11.3。
+retract v0.11.2
