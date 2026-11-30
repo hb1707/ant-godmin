@@ -1,11 +1,38 @@
 package model
 
 import (
-	"gorm.io/driver/mysql"
-	"gorm.io/gorm"
+	"fmt"
+	"net"
 	"os"
 	"testing"
+
+	mysqldriver "github.com/go-sql-driver/mysql"
+	"gorm.io/driver/mysql"
+	"gorm.io/gorm"
 )
+
+func isolatedMySQLTestDSN(dsn string) error {
+	config, err := mysqldriver.ParseDSN(dsn)
+	if err != nil {
+		return err
+	}
+	host, _, err := net.SplitHostPort(config.Addr)
+	if err != nil || config.Net != "tcp" || (host != "127.0.0.1" && host != "localhost" && host != "::1") || config.DBName != "plt505_test" {
+		return fmt.Errorf("MySQL test requires localhost database plt505_test")
+	}
+	return nil
+}
+
+func TestMySQLTestDSNGuard(t *testing.T) {
+	for _, dsn := range []string{"user:pass@tcp(example.com:3306)/plt505_test", "user:pass@tcp(127.0.0.1:3306)/production", "user:pass@unix(/tmp/mysql.sock)/plt505_test"} {
+		if isolatedMySQLTestDSN(dsn) == nil {
+			t.Fatal("unsafe DSN accepted")
+		}
+	}
+	if err := isolatedMySQLTestDSN("user:pass@tcp(127.0.0.1:3306)/plt505_test"); err != nil {
+		t.Fatal(err)
+	}
+}
 
 type preserveTestRow struct {
 	ID        uint   `gorm:"primaryKey"`
@@ -17,6 +44,9 @@ func TestMySQLPreserveExistingNotNull(t *testing.T) {
 	dsn := os.Getenv("PLT505_MYSQL_TEST_DSN")
 	if dsn == "" {
 		t.Skip("requires isolated MySQL")
+	}
+	if err := isolatedMySQLTestDSN(dsn); err != nil {
+		t.Fatal(err)
 	}
 	db, err := gorm.Open(newMySQLDialector(mysql.Config{DSN: dsn}), &gorm.Config{})
 	if err != nil {
@@ -67,6 +97,9 @@ func TestMySQLSysUsersPreserveExistingNotNull(t *testing.T) {
 	dsn := os.Getenv("PLT505_MYSQL_TEST_DSN")
 	if dsn == "" {
 		t.Skip("requires isolated MySQL")
+	}
+	if err := isolatedMySQLTestDSN(dsn); err != nil {
+		t.Fatal(err)
 	}
 	db, err := gorm.Open(newMySQLDialector(mysql.Config{DSN: dsn}), &gorm.Config{})
 	if err != nil {

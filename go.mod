@@ -113,3 +113,6 @@ replace (
 	github.com/silenceper/wechat/v2 => github.com/hb1707/wechat/v2 v2.1.11
 //github.com/silenceper/wechat/v2 => ../../../DEV/wechat
 )
+
+// 测试未限制本机专用库，改用 v0.11.2。
+retract v0.11.1
