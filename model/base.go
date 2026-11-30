@@ -102,7 +102,7 @@ func OpenDB() {
 			confDB.HOST,
 			confDB.PORT,
 			confDB.DATABASE)
-		DB, err = gorm.Open(mysql.New(mysql.Config{
+		DB, err = gorm.Open(newMySQLDialector(mysql.Config{
 			DSN:                       dsn,   // DSN data source name
 			DefaultStringSize:         256,   // string 类型字段的默认长度
 			DisableDatetimePrecision:  true,  // 禁用 datetime 精度，MySQL 5.6 之前的数据库不支持

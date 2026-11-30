@@ -186,6 +186,8 @@ func (m postgresColumnMigrator) MigrateColumn(value interface{}, field *schema.F
 			if current.notNull != wantedNotNull {
 				if wantedNotNull {
 					m.reportDeferredColumn(stmt, field, "SET NOT NULL", "NULL allowed", "NOT NULL")
+				} else if _, preserve := field.TagSettings["PRESERVEEXISTINGNOTNULL"]; preserve {
+					// 已有约束只由显式迁移放宽，新建列仍按可空模型创建。
 				} else if err := m.DB.Exec("ALTER TABLE ? ALTER COLUMN ? DROP NOT NULL", m.CurrentTable(stmt), col).Error; err != nil {
 					return err
 				}
